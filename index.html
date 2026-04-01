@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f4c81">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="周産期計算">
+<meta name="description" content="周産期業務用計算アプリ。妊娠週数・EFW・NT・子宮頸長などを計算。">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<title>周産期計算アプリ</title>
+<style>
+:root {
+  --blue: #0f4c81;
+  --blue-light: #e8f1fb;
+  --blue-mid: #378ADD;
+  --teal: #0F6E56;
+  --teal-light: #E1F5EE;
+  --amber: #854F0B;
+  --amber-light: #FAEEDA;
+  --red: #A32D2D;
+  --red-light: #FCEBEB;
+  --gray: #f5f6f8;
+  --gray2: #e8eaed;
+  --gray3: #b0b4bc;
+  --text: #1a1d23;
+  --text2: #5a5f6b;
+  --white: #ffffff;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; font-family: -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif; background: var(--gray); color: var(--text); font-size: 15px; overscroll-behavior: none; }
+
+/* Header */
+.header { background: var(--blue); color: white; padding: 14px 16px 10px; position: sticky; top: 0; z-index: 100; }
+.header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.header-icon { width: 32px; height: 32px; background: rgba(255,255,255,0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.header-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+.header-sub { font-size: 11px; opacity: 0.7; }
+
+/* Tab bar */
+.tabbar { display: flex; overflow-x: auto; gap: 2px; scrollbar-width: none; -ms-overflow-style: none; background: rgba(255,255,255,0.1); border-radius: 8px; padding: 3px; }
+.tabbar::-webkit-scrollbar { display: none; }
+.tab-btn { flex-shrink: 0; padding: 6px 12px; font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.7); background: none; border: none; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.tab-btn.active { background: white; color: var(--blue); font-weight: 600; }
+
+/* Content */
+.content { padding: 14px 14px 80px; max-width: 600px; margin: 0 auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* Cards */
+.card { background: white; border-radius: var(--radius); padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.card-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+
+/* Form */
+.field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 4px; font-weight: 500; }
+.field input, .field select { width: 100%; padding: 10px 12px; font-size: 15px; border: 1.5px solid var(--gray2); border-radius: var(--radius-sm); background: white; color: var(--text); appearance: none; -webkit-appearance: none; }
+.field input:focus, .field select:focus { outline: none; border-color: var(--blue-mid); }
+.field input[type=number] { -moz-appearance: textfield; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* Result cards */
+.result-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.rcard { background: var(--gray); border-radius: var(--radius-sm); padding: 12px; }
+.rcard-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; font-weight: 500; }
+.rcard-value { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.1; }
+.rcard-sub { font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+/* Badge */
+.badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.b-ok { background: var(--teal-light); color: var(--teal); }
+.b-warn { background: var(--amber-light); color: var(--amber); }
+.b-high { background: var(--red-light); color: var(--red); }
+.b-info { background: var(--blue-light); color: var(--blue); }
+
+/* Progress bar */
+.pbar-wrap { height: 8px; background: var(--gray2); border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.pbar { height: 8px; border-radius: 4px; transition: width 0.3s ease; }
+
+/* Measure rows */
+.measure { display: grid; grid-template-columns: 52px 1fr 70px; gap: 8px; align-items: center; margin-bottom: 10px; }
+.measure-name { font-size: 13px; font-weight: 600; color: var(--text2); }
+.measure-pct { font-size: 13px; font-weight: 700; text-align: right; }
+
+/* Info rows */
+.info-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--gray); font-size: 14px; }
+.info-row:last-child { border-bottom: none; }
+.info-key { color: var(--text2); }
+.info-val { font-weight: 600; color: var(--text); text-align: right; }
+
+/* Alert boxes */
+.alert { border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-top: 10px; border-left: 4px solid; }
+.alert-info { background: var(--blue-light); color: var(--blue); border-color: var(--blue-mid); }
+.alert-warn { background: var(--amber-light); color: var(--amber); border-color: #EF9F27; }
+.alert-danger { background: var(--red-light); color: var(--red); border-color: #E24B4A; }
+.alert-ok { background: var(--teal-light); color: var(--teal); border-color: #1D9E75; }
+.alert strong { display: block; margin-bottom: 3px; }
+
+/* Chart */
+.chart-wrap { position: relative; height: 220px; margin-top: 12px; }
+
+/* Divider */
+.divider { border: none; border-top: 1px solid var(--gray); margin: 12px 0; }
+
+/* Section title */
+.section-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+
+/* Bottom safe area */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .content { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-icon">🩺</div>
+    <div>
+      <div class="header-title">周産期計算アプリ</div>
+      <div class="header-sub">日本産科婦人科学会基準（JSUM）</div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <button class="tab-btn active" onclick="showTab('ga')">妊娠週数</button>
+    <button class="tab-btn" onclick="showTab('bio')">胎児計測</button>
+    <button class="tab-btn" onclick="showTab('efw')">推定体重</button>
+    <button class="tab-btn" onclick="showTab('due')">分娩予定日</button>
+    <button class="tab-btn" onclick="showTab('nt')">NT・T21</button>
+    <button class="tab-btn" onclick="showTab('cl')">子宮頸長</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- 妊娠週数 -->
+  <div id="tab-ga" class="panel active">
+    <div class="card">
+      <div class="card-title">計算基準</div>
+      <div class="field-row">
+        <div class="field">
+          <label>基準</label>
+          <select id="ga-method" onchange="gaMethodChange()">
+            <option value="lmp">最終月経日（LMP）</option>
+            <option value="crl">CRL（頭殿長）</option>
+            <option value="bpd">BPD（児頭大横径）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>検査日</label>
+          <input type="date" id="ga-exam" onchange="calcGA()">
+        </div>
+      </div>
+      <div id="ga-lmp-sec">
+        <div class="field-row">
+          <div class="field"><label>最終月経開始日</label><input type="date" id="ga-lmp" onchange="calcGA()"></div>
+        </div>
+      </div>
+      <div id="ga-crl-sec" style="display:none">
+        <div class="field-row">
+          <div class="field"><label>CRL（mm）</label><input type="number" id="ga-crl" placeholder="45" oninput="calcGA()"></div>
+        </div>
+      </div>
+      <div id="ga-bpd-sec" style="display:none">
+        <div class="field-row">
+          <div class="field"><label>BPD（mm）</label><input type="number" id="ga-bpd" placeholder="55" oninput="calcGA()"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="ga-result" style="display:none">
+      <div class="section-title">計算結果</div>
+      <div class="result-row">
+        <div class="rcard"><div class="rcard-label">妊娠週数</div><div class="rcard-value" id="r-ga-weeks">—</div><div class="rcard-sub" id="r-ga-basis"></div></div>
+        <div class="rcard"><div class="rcard-label">分娩予定日</div><div class="rcard-value" id="r-ga-edd" style="font-size:15px;line-height:1.3;">—</div></div>
+        <div class="rcard"><div class="rcard-label">残り日数</div><div class="rcard-value" id="r-ga-remain">—</div><div class="rcard-sub">予定日まで</div></div>
+      </div>
+      <div id="ga-alert"></div>
+    </div>
+  </div>
+
+  <!-- 胎児計測 -->
+  <div id="tab-bio" class="panel">
+    <div class="card">
+      <div class="card-title">週数入力</div>
+      <div class="field-row">
+        <div class="field"><label>妊娠週数（週）</label><input type="number" id="bio-week" min="8" max="42" placeholder="28" oninput="calcBio()"></div>
+        <div class="field"><label>日数（0〜6）</label><input type="number" id="bio-day" min="0" max="6" placeholder="0" oninput="calcBio()"></div>
+      </div>
+      <div class="card-title" style="margin-top:8px;">計測値（mm）</div>
+      <div class="field-row">
+        <div class="field"><label>GS</label><input type="number" id="b-gs" placeholder="任意" oninput="calcBio()"></div>
+        <div class="field"><label>CRL</label><input type="number" id="b-crl" placeholder="任意" oninput="calcBio()"></div>
+        <div class="field"><label>BPD</label><input type="number" id="b-bpd" placeholder="任意" oninput="calcBio()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>FL</label><input type="number" id="b-fl" placeholder="任意" oninput="calcBio()"></div>
+        <div class="field"><label>AC</label><input type="number" id="b-ac" placeholder="任意" oninput="calcBio()"></div>
+      </div>
+    </div>
+    <div class="card" id="bio-result" style="display:none">
+      <div class="section-title">パーセンタイル評価</div>
+      <div id="bio-bars"></div>
+      <hr class="divider">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;">
+        <span class="badge b-ok">正常 10–90th</span>
+        <span class="badge b-warn">要注意 5–10 / 90–95th</span>
+        <span class="badge b-high">要精査 &lt;5 / &gt;95th</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- EFW -->
+  <div id="tab-efw" class="panel">
+    <div class="card">
+      <div class="card-title">推定体重（EFW）— 荻田式（JSUM）</div>
+      <div class="field-row">
+        <div class="field"><label>妊娠週数（週）</label><input type="number" id="efw-week" min="20" max="42" placeholder="30" oninput="calcEFW()"></div>
+        <div class="field"><label>日数（0〜6）</label><input type="number" id="efw-day" min="0" max="6" placeholder="0" oninput="calcEFW()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>BPD（mm）</label><input type="number" id="efw-bpd" placeholder="75" oninput="calcEFW()"></div>
+        <div class="field"><label>AC（mm）</label><input type="number" id="efw-ac" placeholder="260" oninput="calcEFW()"></div>
+        <div class="field"><label>FL（mm）</label><input type="number" id="efw-fl" placeholder="55" oninput="calcEFW()"></div>
+      </div>
+    </div>
+    <div class="card" id="efw-result" style="display:none">
+      <div class="section-title">推定体重</div>
+      <div class="result-row">
+        <div class="rcard"><div class="rcard-label">EFW</div><div class="rcard-value" id="r-efw">—</div><div class="rcard-sub">グラム</div></div>
+        <div class="rcard"><div class="rcard-label">パーセンタイル</div><div class="rcard-value" id="r-efw-pct">—</div><div class="rcard-sub" id="r-efw-badge"></div></div>
+        <div class="rcard"><div class="rcard-label">中央値（50th）</div><div class="rcard-value" id="r-efw-med">—</div><div class="rcard-sub">グラム</div></div>
+      </div>
+      <div class="chart-wrap"><canvas id="efw-chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 分娩予定日 -->
+  <div id="tab-due" class="panel">
+    <div class="card">
+      <div class="card-title">計算方法</div>
+      <div class="field-row">
+        <div class="field">
+          <label>基準</label>
+          <select id="due-method" onchange="dueMethodChange()">
+            <option value="lmp">最終月経日（Naegele法）</option>
+            <option value="crl">CRLから</option>
+          </select>
+        </div>
+      </div>
+      <div id="due-lmp-sec">
+        <div class="field-row">
+          <div class="field"><label>最終月経開始日</label><input type="date" id="due-lmp" onchange="calcDue()"></div>
+          <div class="field"><label>月経周期（日）</label><input type="number" id="due-cycle" value="28" min="21" max="35" oninput="calcDue()"></div>
+        </div>
+      </div>
+      <div id="due-crl-sec" style="display:none">
+        <div class="field-row">
+          <div class="field"><label>CRL計測日</label><input type="date" id="due-crl-date" onchange="calcDue()"></div>
+          <div class="field"><label>CRL（mm）</label><input type="number" id="due-crl-val" placeholder="32" oninput="calcDue()"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="due-result" style="display:none">
+      <div class="section-title">分娩予定日</div>
+      <div id="due-info"></div>
+    </div>
+  </div>
+
+  <!-- NT -->
+  <div id="tab-nt" class="panel">
+    <div class="card">
+      <div class="card-title">NT測定（11〜13週6日）</div>
+      <div class="field-row">
+        <div class="field"><label>妊娠週数（週）</label><input type="number" id="nt-week" min="11" max="13" placeholder="12" oninput="calcNT()"></div>
+        <div class="field"><label>日数（0〜6）</label><input type="number" id="nt-day" min="0" max="6" placeholder="0" oninput="calcNT()"></div>
+        <div class="field"><label>CRL（mm）</label><input type="number" id="nt-crl" min="45" max="84" placeholder="60" oninput="calcNT()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>NT計測値（mm）</label><input type="number" id="nt-val" step="0.1" placeholder="1.8" oninput="calcNT()"></div>
+        <div class="field"><label>母体年齢（歳）</label><input type="number" id="nt-age" min="15" max="55" placeholder="35" oninput="calcNT()"></div>
+      </div>
+      <div class="card-title" style="margin-top:4px;">生化学マーカー（任意）</div>
+      <div class="field-row">
+        <div class="field"><label>PAPP-A（MoM）</label><input type="number" id="nt-pappa" step="0.01" placeholder="0.85" oninput="calcNT()"></div>
+        <div class="field"><label>free β-hCG（MoM）</label><input type="number" id="nt-bhcg" step="0.01" placeholder="1.2" oninput="calcNT()"></div>
+      </div>
+    </div>
+    <div class="card" id="nt-result" style="display:none">
+      <div class="section-title">NT評価・リスク</div>
+      <div class="result-row" id="nt-cards"></div>
+      <div id="nt-alert"></div>
+      <div class="alert alert-info" style="margin-top:10px;">
+        ※ 参考値です。確定診断には絨毛検査・羊水検査が必要です。FMF認定施設での正式スクリーニングを推奨します。
+      </div>
+    </div>
+  </div>
+
+  <!-- CL -->
+  <div id="tab-cl" class="panel">
+    <div class="card">
+      <div class="card-title">子宮頸長（CL）測定</div>
+      <div class="field-row">
+        <div class="field"><label>妊娠週数（週）</label><input type="number" id="cl-week" min="16" max="34" placeholder="24" oninput="calcCL()"></div>
+        <div class="field"><label>日数（0〜6）</label><input type="number" id="cl-day" min="0" max="6" placeholder="0" oninput="calcCL()"></div>
+        <div class="field"><label>子宮頸長（mm）</label><input type="number" id="cl-val" step="0.1" placeholder="38" oninput="calcCL()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>妊娠種別</label>
+          <select id="cl-type" onchange="calcCL()"><option value="single">単胎</option><option value="twin">双胎</option></select>
+        </div>
+        <div class="field"><label>fFN</label>
+          <select id="cl-ffn" onchange="calcCL()"><option value="unknown">未検査</option><option value="neg">陰性</option><option value="pos">陽性</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>早産既往</label>
+          <select id="cl-prev" onchange="calcCL()"><option value="no">なし</option><option value="yes">あり（34w未満）</option></select>
+        </div>
+        <div class="field"><label>ファネリング</label>
+          <select id="cl-funnel" onchange="calcCL()"><option value="no">なし</option><option value="yes">あり</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="cl-result" style="display:none">
+      <div class="section-title">早産リスク評価</div>
+      <div class="result-row" id="cl-cards"></div>
+      <div id="cl-alert"></div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ===== 参照データ =====
+const BPD_REF={12:{m:22,s:2},13:{m:26,s:2},14:{m:29,s:2},15:{m:33,s:2},16:{m:37,s:2},17:{m:40,s:2.5},18:{m:44,s:2.5},19:{m:47,s:3},20:{m:50,s:3},21:{m:54,s:3},22:{m:57,s:3},23:{m:60,s:3},24:{m:63,s:3.5},25:{m:66,s:3.5},26:{m:68,s:3.5},27:{m:71,s:3.5},28:{m:73,s:4},29:{m:76,s:4},30:{m:78,s:4},31:{m:80,s:4},32:{m:82,s:4},33:{m:85,s:4.5},34:{m:87,s:4.5},35:{m:89,s:4.5},36:{m:90,s:5},37:{m:91,s:5},38:{m:92,s:5},39:{m:93,s:5},40:{m:94,s:5}};
+const FL_REF={14:{m:14,s:2},15:{m:17,s:2},16:{m:21,s:2},17:{m:24,s:2},18:{m:27,s:2.5},19:{m:30,s:2.5},20:{m:33,s:2.5},21:{m:36,s:3},22:{m:39,s:3},23:{m:41,s:3},24:{m:44,s:3},25:{m:46,s:3},26:{m:48,s:3.5},27:{m:51,s:3.5},28:{m:53,s:3.5},29:{m:55,s:3.5},30:{m:57,s:3.5},31:{m:59,s:4},32:{m:62,s:4},33:{m:63,s:4},34:{m:65,s:4},35:{m:67,s:4},36:{m:68,s:4},37:{m:70,s:4},38:{m:71,s:4.5},39:{m:72,s:4.5},40:{m:73,s:4.5}};
+const AC_REF={14:{m:90,s:9},15:{m:100,s:9},16:{m:111,s:10},17:{m:120,s:10},18:{m:130,s:11},19:{m:140,s:11},20:{m:150,s:12},21:{m:160,s:13},22:{m:170,s:13},23:{m:180,s:14},24:{m:189,s:15},25:{m:199,s:15},26:{m:208,s:16},27:{m:217,s:17},28:{m:226,s:17},29:{m:234,s:18},30:{m:243,s:19},31:{m:251,s:19},32:{m:259,s:20},33:{m:267,s:21},34:{m:274,s:21},35:{m:281,s:22},36:{m:287,s:23},37:{m:293,s:23},38:{m:299,s:24},39:{m:304,s:24},40:{m:309,s:25}};
+const EFW_P={20:350,21:400,22:460,23:530,24:600,25:680,26:770,27:870,28:980,29:1100,30:1220,31:1370,32:1520,33:1680,34:1850,35:2040,36:2250,37:2460,38:2640,39:2820,40:2980,41:3130,42:3260};
+const EFW_SD={20:65,21:75,22:85,23:95,24:110,25:125,26:140,27:160,28:180,29:200,30:225,31:255,32:280,33:310,34:340,35:375,36:420,37:440,38:460,39:480,40:490,41:500,42:510};
+
+// ===== ユーティリティ =====
+function normCDF(z){const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;const sign=z<0?-1:1;const x=Math.abs(z)/Math.sqrt(2);const t=1/(1+p*x);const y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);return 0.5*(1+sign*y);}
+function getPct(v,m,s){return Math.round(normCDF((v-m)/s)*100);}
+function pctClass(p){return p<5||p>95?'b-high':p<10||p>90?'b-warn':'b-ok';}
+function pctLabel(p){return p<5||p>95?'要精査':p<10||p>90?'要注意':'正常範囲';}
+function barColor(p){return p<5||p>95?'#E24B4A':p<10||p>90?'#EF9F27':'#1D9E75';}
+function crlToGA(c){return 5.2876+0.1584*c-0.0007*c*c;}
+function bpdToGA(b){return 9.54+0.1482*b+0.001676*b*b;}
+function today(){return new Date().toISOString().split('T')[0];}
+
+function ageRisk(a){const t={15:1/1580,16:1/1570,17:1/1560,18:1/1550,19:1/1540,20:1/1530,21:1/1480,22:1/1360,23:1/1240,24:1/1100,25:1/950,26:1/820,27:1/700,28:1/590,29:1/490,30:1/390,31:1/310,32:1/240,33:1/180,34:1/130,35:1/95,36:1/68,37:1/47,38:1/33,39:1/23,40:1/15,41:1/10,42:1/7,43:1/4.5,44:1/3,45:1/2};return t[Math.min(Math.max(Math.round(a),15),45)]||1/500;}
+function ntMedian(c){return 0.5445+0.02857*c-0.000158*c*c;}
+function ntLR(nt,c){const r=nt/ntMedian(c);if(r<0.5)return 0.05;if(r<0.8)return 0.25;if(r<1.0)return 0.5;if(r<1.2)return 1.0;if(r<1.5)return 2.0;if(r<2.0)return 6.0;if(r<2.5)return 15;if(r<3.0)return 40;return 100;}
+function biochemLR(pa,bh){let lr=1;if(!isNaN(pa)){if(pa<0.3)lr*=4;else if(pa<0.5)lr*=2.5;else if(pa<0.8)lr*=1.5;else if(pa>2)lr*=0.4;}if(!isNaN(bh)){if(bh>3)lr*=3;else if(bh>2)lr*=1.8;else if(bh>1.5)lr*=1.2;else if(bh<0.5)lr*=0.6;}return lr;}
+
+// ===== タブ =====
+function showTab(name){
+  const names=['ga','bio','efw','due','nt','cl'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ===== 妊娠週数 =====
+function gaMethodChange(){
+  const m=document.getElementById('ga-method').value;
+  document.getElementById('ga-lmp-sec').style.display=m==='lmp'?'block':'none';
+  document.getElementById('ga-crl-sec').style.display=m==='crl'?'block':'none';
+  document.getElementById('ga-bpd-sec').style.display=m==='bpd'?'block':'none';
+  calcGA();
+}
+function calcGA(){
+  const m=document.getElementById('ga-method').value;
+  const exam=new Date(document.getElementById('ga-exam').value);
+  if(isNaN(exam))return;
+  let gaW,gaD,edd;
+  if(m==='lmp'){const lmp=new Date(document.getElementById('ga-lmp').value);if(isNaN(lmp))return;const d=Math.round((exam-lmp)/86400000);gaW=Math.floor(d/7);gaD=d%7;edd=new Date(lmp.getTime()+280*86400000);}
+  else if(m==='crl'){const c=parseFloat(document.getElementById('ga-crl').value);if(isNaN(c))return;const g=crlToGA(c);gaW=Math.floor(g);gaD=Math.round((g-gaW)*7);edd=new Date(exam.getTime()+(40-g)*7*86400000);}
+  else{const b=parseFloat(document.getElementById('ga-bpd').value);if(isNaN(b))return;const g=bpdToGA(b);gaW=Math.floor(g);gaD=Math.round((g-gaW)*7);edd=new Date(exam.getTime()+(40-g)*7*86400000);}
+  const rem=Math.round((edd-new Date())/86400000);
+  document.getElementById('r-ga-weeks').textContent=gaW+'週'+gaD+'日';
+  document.getElementById('r-ga-basis').textContent=m==='lmp'?'LMP基準':m==='crl'?'CRL基準':'BPD基準';
+  document.getElementById('r-ga-edd').textContent=edd.toLocaleDateString('ja-JP',{year:'numeric',month:'short',day:'numeric'});
+  document.getElementById('r-ga-remain').textContent=rem>0?rem+'日':'超過';
+  const al=document.getElementById('ga-alert');
+  if(gaW<22)al.innerHTML='<div class="alert alert-warn">早期妊娠 — 超音波による週数確認を推奨してください。</div>';
+  else if(gaW>41)al.innerHTML='<div class="alert alert-warn">過期産期間 — 分娩誘発の適応を検討してください。</div>';
+  else al.innerHTML='';
+  document.getElementById('ga-result').style.display='block';
+}
+
+// ===== 胎児計測 =====
+function calcBio(){
+  const w=parseInt(document.getElementById('bio-week').value);
+  if(isNaN(w))return;
+  const ms=[{id:'b-gs',n:'GS',ref:null},{id:'b-crl',n:'CRL',ref:null},{id:'b-bpd',n:'BPD',ref:BPD_REF},{id:'b-fl',n:'FL',ref:FL_REF},{id:'b-ac',n:'AC',ref:AC_REF}];
+  let html='';let has=false;
+  ms.forEach(m=>{
+    const v=parseFloat(document.getElementById(m.id).value);
+    if(isNaN(v))return;has=true;
+    let pStr='',badge='',bW=50,bC='#b0b4bc';
+    if(m.ref&&m.ref[w]){const r=m.ref[w];const p=getPct(v,r.m,r.s);bW=p;bC=barColor(p);badge=`<span class="badge ${pctClass(p)}">${pctLabel(p)}</span>`;pStr=p+'th';}
+    else pStr='参照値なし';
+    html+=`<div class="measure">
+      <div class="measure-name">${m.n}</div>
+      <div><div class="pbar-wrap"><div class="pbar" style="width:${bW}%;background:${bC}"></div></div>
+      <div style="font-size:11px;color:#5a5f6b;margin-top:2px;">${v}mm ${badge}</div></div>
+      <div class="measure-pct" style="color:${bC}">${pStr}</div>
+    </div>`;
+  });
+  if(!has)return;
+  document.getElementById('bio-bars').innerHTML=html;
+  document.getElementById('bio-result').style.display='block';
+}
+
+// ===== EFW =====
+let efwChart=null;
+function calcEFW(){
+  const bpd=parseFloat(document.getElementById('efw-bpd').value);
+  const ac=parseFloat(document.getElementById('efw-ac').value);
+  const fl=parseFloat(document.getElementById('efw-fl').value);
+  const w=parseInt(document.getElementById('efw-week').value);
+  if(isNaN(bpd)||isNaN(ac)||isNaN(fl)||isNaN(w))return;
+  const efw=Math.round(1.07*Math.pow(bpd/10,3)+0.30*Math.pow(ac/10,2)*(fl/10));
+  const ref50=EFW_P[w]||EFW_P[40];const refSD=EFW_SD[w]||EFW_SD[40];
+  const p=getPct(efw,ref50,refSD);
+  document.getElementById('r-efw').textContent=efw.toLocaleString();
+  document.getElementById('r-efw-pct').textContent=p+'th';
+  document.getElementById('r-efw-med').textContent=ref50.toLocaleString();
+  document.getElementById('r-efw-badge').innerHTML=`<span class="badge ${pctClass(p)}">${pctLabel(p)}</span>`;
+  document.getElementById('efw-result').style.display='block';
+  const wks=Object.keys(EFW_P).map(Number).filter(x=>x>=20&&x<=42);
+  const p50=wks.map(x=>EFW_P[x]);
+  const p10=wks.map(x=>EFW_P[x]-1.282*EFW_SD[x]);
+  const p90=wks.map(x=>EFW_P[x]+1.282*EFW_SD[x]);
+  const p5=wks.map(x=>EFW_P[x]-1.645*EFW_SD[x]);
+  const p95=wks.map(x=>EFW_P[x]+1.645*EFW_SD[x]);
+  if(efwChart)efwChart.destroy();
+  efwChart=new Chart(document.getElementById('efw-chart'),{type:'line',data:{labels:wks,datasets:[
+    {label:'95th',data:p95,borderColor:'#F09595',borderWidth:1,pointRadius:0,fill:false},
+    {label:'90th',data:p90,borderColor:'#FAC775',borderWidth:1,pointRadius:0,fill:false},
+    {label:'50th',data:p50,borderColor:'#1D9E75',borderWidth:2,pointRadius:0,fill:false},
+    {label:'10th',data:p10,borderColor:'#FAC775',borderWidth:1,pointRadius:0,fill:false},
+    {label:'5th',data:p5,borderColor:'#F09595',borderWidth:1,pointRadius:0,fill:false},
+    {label:'計測値',data:wks.map(x=>x===w?efw:null),borderColor:'#0f4c81',backgroundColor:'#0f4c81',pointRadius:7,showLine:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10},callback:v=>v>=1000?(v/1000).toFixed(1)+'k':v}}}}});
+}
+
+// ===== 分娩予定日 =====
+function dueMethodChange(){
+  const m=document.getElementById('due-method').value;
+  document.getElementById('due-lmp-sec').style.display=m==='lmp'?'block':'none';
+  document.getElementById('due-crl-sec').style.display=m==='crl'?'block':'none';
+  calcDue();
+}
+function calcDue(){
+  const m=document.getElementById('due-method').value;
+  let edd,note;
+  if(m==='lmp'){const lmp=new Date(document.getElementById('due-lmp').value);const cy=parseInt(document.getElementById('due-cycle').value)||28;if(isNaN(lmp))return;const adj=cy-28;edd=new Date(lmp.getTime()+(280+adj)*86400000);note=`月経周期${cy}日（補正${adj>=0?'+':''}${adj}日）`;}
+  else{const cd=new Date(document.getElementById('due-crl-date').value);const cv=parseFloat(document.getElementById('due-crl-val').value);if(isNaN(cd)||isNaN(cv))return;const g=crlToGA(cv);edd=new Date(cd.getTime()+(40-g)*7*86400000);note=`CRL ${cv}mm → ${Math.floor(g)}週${Math.round((g-Math.floor(g))*7)}日`;}
+  const rem=Math.round((edd-new Date())/86400000);
+  const lmpEq=new Date(edd.getTime()-280*86400000);
+  const ms2=[{w:22,l:'22週（生存限界）'},{w:28,l:'28週（早産区分）'},{w:37,l:'37週（正期産開始）'},{w:42,l:'42週（過期産）'}];
+  let html=`<div class="info-row"><span class="info-key">分娩予定日</span><span class="info-val">${edd.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'})}</span></div>
+  <div class="info-row"><span class="info-key">残り日数</span><span class="info-val">${rem>0?rem+'日（'+Math.round(rem/7*10)/10+'週）':'予定日超過'}</span></div>
+  <div class="info-row"><span class="info-key">備考</span><span class="info-val">${note}</span></div><hr class="divider">
+  <div style="font-size:12px;color:#5a5f6b;margin-bottom:8px;font-weight:600;">主要週数の目安</div>`;
+  ms2.forEach(x=>{const d=new Date(lmpEq.getTime()+x.w*7*86400000);html+=`<div class="info-row"><span class="info-key">${x.l}</span><span class="info-val">${d.toLocaleDateString('ja-JP',{month:'short',day:'numeric'})}</span></div>`;});
+  document.getElementById('due-info').innerHTML=html;
+  document.getElementById('due-result').style.display='block';
+}
+
+// ===== NT =====
+function calcNT(){
+  const crl=parseFloat(document.getElementById('nt-crl').value);
+  const nt=parseFloat(document.getElementById('nt-val').value);
+  const age=parseFloat(document.getElementById('nt-age').value);
+  if(isNaN(nt)||isNaN(age))return;
+  const useCRL=isNaN(crl)?60:crl;
+  const ntMed=ntMedian(useCRL);
+  const ntMOM=(nt/ntMed).toFixed(2);
+  const bg=ageRisk(age);
+  const lr=ntLR(nt,useCRL);
+  const pa=parseFloat(document.getElementById('nt-pappa').value);
+  const bh=parseFloat(document.getElementById('nt-bhcg').value);
+  const blr=biochemLR(pa,bh);
+  const odds=bg/(1-bg)*lr*blr;
+  const risk=odds/(1+odds);
+  const riskStr=risk>=0.01?'1/'+Math.round(1/risk):'1/'+Math.round(1/risk);
+  let ntSt,ntCl;
+  if(nt>=3.5){ntSt='著明肥厚(≥3.5mm)';ntCl='b-high';}
+  else if(nt>=ntMed+0.5){ntSt='肥厚(95th超)';ntCl='b-warn';}
+  else if(nt>=2.5){ntSt='境界域';ntCl='b-warn';}
+  else{ntSt='正常範囲';ntCl='b-ok';}
+  let rCl,rLb;
+  if(risk>=1/50){rCl='b-high';rLb='高リスク';}
+  else if(risk>=1/300){rCl='b-warn';rLb='中間リスク';}
+  else{rCl='b-ok';rLb='低リスク';}
+  document.getElementById('nt-cards').innerHTML=`
+    <div class="rcard"><div class="rcard-label">NT計測値</div><div class="rcard-value">${nt.toFixed(1)}mm</div><div class="rcard-sub"><span class="badge ${ntCl}">${ntSt}</span></div></div>
+    <div class="rcard"><div class="rcard-label">NT中央値</div><div class="rcard-value">${ntMed.toFixed(2)}mm</div><div class="rcard-sub">MoM: ${ntMOM}</div></div>
+    <div class="rcard"><div class="rcard-label">背景リスク(${age}歳)</div><div class="rcard-value" style="font-size:16px;">1/${Math.round(1/bg)}</div></div>
+    <div class="rcard"><div class="rcard-label">総合リスク(T21)</div><div class="rcard-value" style="font-size:16px;">${riskStr}</div><div class="rcard-sub"><span class="badge ${rCl}">${rLb}</span></div></div>`;
+  let al='';
+  if(risk>=1/50)al='<div class="alert alert-danger"><strong>高リスク（≥1/50）</strong>確定的検査（CVS・羊水検査）のカウンセリングを検討してください。</div>';
+  else if(risk>=1/300)al='<div class="alert alert-warn"><strong>中間リスク（1/50〜1/300）</strong>NIPTの適応を検討してください。</div>';
+  else al='<div class="alert alert-ok"><strong>低リスク（＜1/300）</strong>引き続き定期的な超音波フォローを継続してください。</div>';
+  document.getElementById('nt-alert').innerHTML=al;
+  document.getElementById('nt-result').style.display='block';
+}
+
+// ===== CL =====
+function calcCL(){
+  const w=parseInt(document.getElementById('cl-week').value);
+  const cl=parseFloat(document.getElementById('cl-val').value);
+  const type=document.getElementById('cl-type').value;
+  const ffn=document.getElementById('cl-ffn').value;
+  const prev=document.getElementById('cl-prev').value;
+  const funnel=document.getElementById('cl-funnel').value;
+  if(isNaN(w)||isNaN(cl))return;
+  const cutoff=type==='twin'?35:25;
+  let clSt,clCl,score=0;
+  if(cl<20){clSt='著明短縮（<20mm）';clCl='b-high';score+=4;}
+  else if(cl<cutoff){clSt=`短縮（<${cutoff}mm）`;clCl='b-warn';score+=2;}
+  else if(cl<35){clSt='境界域（<35mm）';clCl='b-warn';score+=1;}
+  else{clSt='正常範囲';clCl='b-ok';}
+  if(funnel==='yes')score+=2;
+  if(prev==='yes')score+=2;
+  if(ffn==='pos')score+=2;
+  if(type==='twin')score+=1;
+  if(w<=24)score+=1;
+  let rLv,rCl;
+  if(score>=6){rLv='高リスク';rCl='b-high';}
+  else if(score>=3){rLv='中等度リスク';rCl='b-warn';}
+  else{rLv='低リスク';rCl='b-ok';}
+  document.getElementById('cl-cards').innerHTML=`
+    <div class="rcard"><div class="rcard-label">子宮頸長</div><div class="rcard-value">${cl.toFixed(1)}mm</div><div class="rcard-sub"><span class="badge ${clCl}">${clSt}</span></div></div>
+    <div class="rcard"><div class="rcard-label">妊娠種別</div><div class="rcard-value" style="font-size:16px;">${type==='twin'?'双胎':'単胎'}</div><div class="rcard-sub">カットオフ ${cutoff}mm</div></div>
+    <div class="rcard"><div class="rcard-label">fFN</div><div class="rcard-value" style="font-size:15px;">${ffn==='pos'?'陽性':ffn==='neg'?'陰性':'未検査'}</div></div>
+    <div class="rcard"><div class="rcard-label">早産リスク</div><div class="rcard-value" style="font-size:16px;">${rLv}</div><div class="rcard-sub"><span class="badge ${rCl}">スコア ${score}</span></div></div>`;
+  let al='';
+  if(cl<20||(cl<25&&prev==='yes')||(cl<25&&ffn==='pos')){al=`<div class="alert alert-danger"><strong>推奨対応：</strong>入院管理または厳密な外来フォロー。子宮収縮抑制剤の検討。34週未満の場合はステロイド投与（肺成熟）を検討。新生児科と連携。${w<=24&&prev==='yes'?'頸管縫縮術（McDonald法）の適応を検討。':''}</div>`;}
+  else if(cl<cutoff||(cl<35&&ffn==='pos')){al='<div class="alert alert-warn"><strong>推奨対応：</strong>1〜2週間ごとの頸長フォロー。安静指導。プロゲステロン腟坐薬の検討（単胎・既往あり）。早産徴候の患者教育。</div>';}
+  else{al='<div class="alert alert-ok">頸長は正常範囲内です。定期的な妊婦健診を継続し、早産徴候（腹緊・出血・破水）出現時は早期受診を指導してください。</div>';}
+  if(funnel==='yes')al+='<div class="alert alert-warn" style="margin-top:8px;">ファネリングあり：頸管の機能不全を示唆。実測値より短縮している可能性を考慮してください。</div>';
+  document.getElementById('cl-alert').innerHTML=al;
+  document.getElementById('cl-result').style.display='block';
+}
+
+// ===== 初期化 =====
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('ga-exam').value=today();
+  document.getElementById('due-crl-date').value=today();
+});
+
+// Service Worker 登録
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

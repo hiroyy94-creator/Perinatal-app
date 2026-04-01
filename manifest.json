@@ -1,0 +1,27 @@
+{
+  "name": "周産期計算アプリ",
+  "short_name": "周産期計算",
+  "description": "周産期業務用計算アプリ。妊娠週数・EFW・NT・子宮頸長などを計算。日本産科婦人科学会基準（JSUM）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#0f4c81",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["medical", "utilities"],
+  "screenshots": []
+}
